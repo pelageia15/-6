@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Птичка</title>
+  <!-- Подключаем model-viewer -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --primary: #4A90D9;
+      --secondary: #EAF6FF;
+      --bg-color: #F3F9FF;
+      --text-color: #2F4A66;
+      --font-round: ui-rounded, "SF Pro Rounded", "Segoe UI Rounded",
+                    "Hiragino Maru Gothic ProN", "Trebuchet MS",
+                    "Verdana", system-ui, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-round);
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      text-align: center;
+      padding: 20px 0;
+      width: 100%;
+      background: linear-gradient(180deg, #7FB6E8 0%, #7FB6E800 100%);
+      position: absolute;
+      top: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    h1 {
+      margin: 0;
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      font-family: var(--font-round);
+      color: #FFFFFF;
+      text-shadow: 0 2px 8px rgba(47, 74, 102, 0.25);
+    }
+    p {
+      margin-top: 8px;
+      font-size: 1.05rem;
+      color: var(--secondary);
+      letter-spacing: 0.5px;
+      text-shadow: 0 1px 6px rgba(47, 74, 102, 0.2);
+    }
+    .viewer-container {
+      width: 100%;
+      height: 100vh;
+      position: relative;
+    }
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #EAF6FF 0%, #FFFFFF 55%, #D9ECFB 100%);
+      --poster-color: transparent;
+      transition: background 0.5s ease;
+    }
+    /* Стилизация кнопки AR, которую добавляет model-viewer */
+    model-viewer::part(default-ar-button) {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      border-radius: 50px;
+      box-shadow: 0 4px 15px rgba(74, 144, 217, 0.5);
+    }
+
+    /* ===== Панель управления ===== */
+    .controls-panel {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    /* ===== Кнопки в стиле iOS glass ===== */
+    .btn {
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(16px) saturate(1.4);
+      -webkit-backdrop-filter: blur(16px) saturate(1.4);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 40px;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.6),
+        0 8px 24px rgba(47, 74, 102, 0.18);
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 13px 26px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      min-width: 140px;
+      text-align: center;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.32);
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.7),
+        0 12px 30px rgba(47, 74, 102, 0.22);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.97);
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.4),
+        0 4px 12px rgba(47, 74, 102, 0.1);
+    }
+    .btn.active {
+      background: rgba(74, 144, 217, 0.35);
+      border-color: rgba(74, 144, 217, 0.8);
+      color: #1B3A5C;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.5),
+        0 0 18px rgba(74, 144, 217, 0.45);
+    }
+
+    /* Статус анимации */
+    .anim-status {
+      position: absolute;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(47, 74, 102, 0.65);
+      color: #EAF6FF;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      z-index: 20;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .anim-status.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Птичка</h1>
+    <p>Наведи камеру или покрути</p>
+  </header>
+
+  <div class="viewer-container">
+    <model-viewer 
+      id="birdViewer"
+      src="assets/bird_orange.glb" 
+      alt="Птичка"
+      camera-controls 
+      ar 
+      ar-modes="webxr scene-viewer quick-look"
+      shadow-intensity="1"
+      environment-image="neutral"
+      exposure="1.2"
+      camera-orbit="20deg 90deg 5m"
+      camera-target="0.0m 0.8m 0"
+      min-camera-orbit="auto auto 3m"
+      max-camera-orbit="auto auto 7m"
+      touch-action="pan-y"
+      animation-name="*"
+      interaction-prompt="none"
+      animation-crossfade-duration="1000">
+      
+      <div slot="poster" style="display: flex; justify-content: center; align-items: center; height: 100%; color: var(--primary); font-style: italic; font-family: var(--font-round);">
+        Птичка расправляет крылья...
+      </div>
+    </model-viewer>
+
+    <div id="animStatus" class="anim-status"></div>
+
+    <div class="controls-panel">
+      <!-- Порядок изменён: сначала «Свечение», потом «Выкл/Вкл» -->
+      <button id="btnGlow" class="btn">Свечение</button>
+      <button id="toggleBtn" class="btn" disabled>Выкл</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const viewer = document.getElementById('birdViewer');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const btnGlow = document.getElementById('btnGlow');
+      const statusDiv = document.getElementById('animStatus');
+
+      const SLOW_SPEED = 0.4;
+
+      const NORMAL_BG = 'radial-gradient(circle at center, #EAF6FF 0%, #FFFFFF 55%, #D9ECFB 100%)';
+      const GLOW_BG   = 'radial-gradient(circle at center, #CFE8FF 0%, #FFFFFF 55%, #B3D9FF 100%)';
+
+      function showStatus(text, isVisible = true) {
+        statusDiv.textContent = text;
+        statusDiv.classList.toggle('visible', isVisible);
+      }
+
+      // Запуск анимации в режиме пинг-понга (вперёд-назад)
+      function playPingPong() {
+        viewer.timeScale = SLOW_SPEED;
+        viewer.play({
+          repetitions: Infinity,
+          pingpong: true
+        });
+      }
+
+      viewer.addEventListener('load', () => {
+        const animations = viewer.availableAnimations || [];
+        if (animations.length > 0) {
+          toggleBtn.disabled = false;
+          playPingPong();
+          updateButtonState(false);
+          setTimeout(() => showStatus('', false), 3000);
+        } else {
+          toggleBtn.disabled = true;
+        }
+      });
+
+      viewer.addEventListener('play', () => updateButtonState(false));
+      viewer.addEventListener('pause', () => updateButtonState(true));
+
+      function updateButtonState(isPaused) {
+        toggleBtn.textContent = isPaused ? 'Вкл' : 'Выкл';
+        toggleBtn.classList.toggle('active', isPaused);
+      }
+
+      toggleBtn.addEventListener('click', () => {
+        if (viewer.paused) {
+          playPingPong();
+        } else {
+          viewer.pause();
+        }
+      });
+
+      let isGlowing = false;
+      btnGlow.addEventListener('click', () => {
+        isGlowing = !isGlowing;
+        if (isGlowing) {
+          viewer.exposure = 1.6;
+          viewer.style.background = GLOW_BG;
+          btnGlow.textContent = 'Обычно';
+          btnGlow.classList.add('active');
+        } else {
+          viewer.exposure = 1.2;
+          viewer.style.background = NORMAL_BG;
+          btnGlow.textContent = 'Свечение';
+          btnGlow.classList.remove('active');
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
